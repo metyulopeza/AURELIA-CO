@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURELIA &amp; CO. — Spirits &amp; Cellar Catalog</title>
+  <style>
+    :root {
+      --bg-obsidian: #0d0f12;
+      --bg-elevated: #151920;
+      --bg-card: #1b2029;
+      --text-primary: #f5f2eb;
+      --text-secondary: #b5b0a4;
+      --accent-amber: #d49b4b;
+      --accent-amber-soft: rgba(212, 155, 75, 0.14);
+      --accent-botanical: #5f8d7b;
+      --border-subtle: rgba(245, 242, 235, 0.12);
+      --danger-soft: rgba(214, 92, 92, 0.16);
+      --danger-text: #f39b9b;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --max-width: 1180px;
+      --welcome-duration: 2s;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.age-locked {
+      overflow: hidden;
+    }
+
+    h1, h2, h3, .brand-wordmark {
+      font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      letter-spacing: 0.02em;
+      line-height: 1.18;
+    }
+
+    .container {
+      width: min(100% - 2.5rem, var(--max-width));
+      margin-inline: auto;
+    }
+
+    /* Age Gate Modal */
+    .age-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      background: radial-gradient(circle at top, rgba(212, 155, 75, 0.16), rgba(10, 12, 15, 0.96) 65%);
+      backdrop-filter: blur(10px);
+    }
+
+    .age-gate[hidden] {
+      display: none;
+    }
+
+    .age-gate__card {
+      width: min(100%, 480px);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 2.25rem;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .age-gate__eyebrow {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent-amber);
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+
+    .age-gate__card h2 {
+      font-size: 2rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .age-gate__card p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .age-gate__actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.8rem 1.4rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .btn--primary {
+      background: var(--accent-amber);
+      color: #12100d;
+    }
+
+    .btn--primary:hover {
+      background: #e1ab5d;
+      transform: translateY(-1px);
+    }
+
+    .btn--ghost {
+      background: transparent;
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn--ghost:hover,
+    .btn--ghost[aria-pressed="true"] {
+      border-color: var(--accent-amber);
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+    }
+
+    .age-gate__error {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      background: var(--danger-soft);
+      color: var(--danger-text);
+      font-size: 0.88rem;
+    }
+
+    .age-gate__legal {
+      margin-top: 1.25rem;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    /* Welcome Splash & 2s Upward Transition */
+    .welcome-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(212, 155, 75, 0.22), transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(95, 141, 123, 0.14), transparent 50%),
+        var(--bg-obsidian);
+      border-bottom: 2px solid rgba(212, 155, 75, 0.35);
+      will-change: transform, opacity, filter;
+    }
+
+    .welcome-stage[hidden] {
+      display: none;
+    }
+
+    .welcome-stage__content {
+      max-width: 640px;
+      animation: welcomeIntroPulse 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .welcome-stage__line {
+      width: 72px;
+      height: 2px;
+      margin: 1.25rem auto 0;
+      background: linear-gradient(90deg, transparent, var(--accent-amber), transparent);
+    }
+
+    .welcome-stage h1 {
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      margin: 0.4rem 0 0.85rem;
+      color: var(--text-primary);
+    }
+
+    .welcome-stage p {
+      color: var(--text-secondary);
+      font-size: 1.05rem;
+    }
+
+    .welcome-stage--sweeping-up {
+      animation: sweepUpwardTwoSeconds var(--welcome-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes welcomeIntroPulse {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes sweepUpwardTwoSeconds {
+      0% {
+        transform: translateY(0%);
+        opacity: 1;
+        filter: blur(0px);
+      }
+      22% {
+        transform: translateY(-4%);
+        opacity: 1;
+        filter: blur(0px);
+      }
+      100% {
+        transform: translateY(-105%);
+        opacity: 0.92;
+        filter: blur(2px);
+      }
+    }
+
+    /* Header & Navigation */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13, 15, 18, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .site-header__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 0;
+    }
+
+    .brand-wordmark {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .brand-wordmark span {
+      color: var(--accent-amber);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-amber);
+    }
+
+    /* Hero (Commented out in markup) */
+    .hero {
+      padding: 5rem 0 3.5rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.3rem, 5vw, 3.8rem);
+      max-width: 18ch;
+      margin-bottom: 1.2rem;
+    }
+
+    .hero__lead {
+      max-width: 68ch;
+      color: var(--text-secondary);
+      font-size: 1.05rem;
+      margin-bottom: 2rem;
+    }
+
+    .hero__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+    }
+
+    /* Sections */
+    section.deliverable-section {
+      padding: 4rem 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-header {
+      margin-bottom: 2.2rem;
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.85rem, 3.5vw, 2.65rem);
+      margin-bottom: 0.5rem;
+    }
+
+    .section-header p {
+      color: var(--text-secondary);
+      max-width: 72ch;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.6rem;
+    }
+
+    .card h3 {
+      font-size: 1.4rem;
+      color: var(--accent-amber);
+      margin-bottom: 0.75rem;
+    }
+
+    .card p, .card li {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .card ul {
+      padding-left: 1.15rem;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .card strong {
+      color: var(--text-primary);
+    }
+
+    /* Palette Swatches */
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.85rem;
+      margin-top: 1rem;
+    }
+
+    .swatch {
+      border-radius: 10px;
+      padding: 0.85rem;
+      border: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+    }
+
+    .swatch__box {
+      height: 44px;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Filter & Product Cards */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .campaign-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .campaign-card__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .platform-pill {
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(95, 141, 123, 0.18);
+      color: #96cbb6;
+    }
+
+    .format-meta {
+      font-size: 0.84rem;
+      color: var(--accent-amber);
+      font-weight: 500;
+    }
+
+    .script-box {
+      background: var(--bg-elevated);
+      border-left: 3px solid var(--accent-amber);
+      padding: 1rem 1.1rem;
+      border-radius: 0 10px 10px 0;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+    }
+
+    .cta-highlight {
+      margin-top: auto;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    .site-footer {
+      padding: 2.5rem 0;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 640px) {
+      .age-gate__actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .welcome-stage__content,
+      .welcome-stage--sweeping-up {
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="age-locked">
+  <!-- Two-Button Age Gate Modal -->
+  <div
+    id="ageGateModal"
+    class="age-gate"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ageGateTitle"
+    aria-describedby="ageGateDesc"
+  >
+    <div class="age-gate__card">
+      <div class="age-gate__eyebrow">Age Verification</div>
+      <h2 id="ageGateTitle">Are You of Legal Drinking Age?</h2>
+      <p id="ageGateDesc">
+        <strong>Aurelia &amp; Co.</strong> offers rum, tequila, aguardiente, wine, and craft beer.
+        Please confirm your legal drinking age status to continue.
+      </p>
+
+      <div class="age-gate__actions" role="group" aria-label="Age verification options">
+        <button id="confirmLegalAgeBtn" type="button" class="btn btn--primary">
+          Yes, I am 18+ / 21+
+        </button>
+        <button id="denyLegalAgeBtn" type="button" class="btn btn--ghost">
+          No, I am underage
+        </button>
+      </div>
+
+      <div id="ageGateError" class="age-gate__error" role="alert" hidden></div>
+
+      <p class="age-gate__legal">
+        Legal drinking age applies (18+ or 21+ depending on local laws). Please consume responsibly.
+      </p>
+    </div>
+  </div>
+
+  <!-- Welcome Screen with 2-Second Upward Transition -->
+  <div
+    id="welcomeTransitionStage"
+    class="welcome-stage"
+    role="status"
+    aria-live="polite"
+    hidden
+  >
+    <div class="welcome-stage__content">
+      <span class="badge">Welcome to Aurelia &amp; Co.</span>
+      <h1>Raising the Glass to Craft &amp; Character</h1>
+      <p>
+        Preparing your curated selection of aged rum, highland tequila, traditional aguardiente, estate wines, and small-batch beers...
+      </p>
+      <div class="welcome-stage__line" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div id="appContent" aria-hidden="true">
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="#top" class="brand-wordmark">AURELIA &amp; <span>CO.</span></a>
+        <nav aria-label="Primary Navigation">
+          <ul class="nav-links">
+            <li><a href="#catalog">Product Catalog</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <!--
+      <section class="hero">
+        <div class="container">
+          <span class="badge">Aurelia &amp; Co. • Cellar &amp; Spirits</span>
+          <h1>Modern Web Architecture &amp; Curated Spirits Catalog</h1>
+          <p class="hero__lead">
+            A structured storefront blueprint for <strong>Aurelia &amp; Co.</strong> covering rum, tequila, aguardiente,
+            varietal wines, and craft beers with clear origin notes, ABV specs, and age verification.
+          </p>
+          <div class="hero__actions">
+            <a href="#catalog" class="btn btn--primary" style="width: auto;">Browse Product Catalog</a>
+            <a href="#structure-content" class="btn btn--ghost">View Site Architecture</a>
+          </div>
+        </div>
+      </section>
+      -->
+
+      <!--
+      <section id="overview" class="deliverable-section">
+        <div class="container">
+          <div class="section-header">
+            <span class="badge">Storefront Blueprint</span>
+            <h2>Website Structure, Identity &amp; Age Verification</h2>
+            <p>
+              Organized around clear category filtering, transparent bottle specifications, and responsible access controls
+              for adult visitors and trade buyers.
+            </p>
+          </div>
+
+          <div id="structure-content" class="grid-2" style="margin-bottom: 1.5rem;">
+            <article class="card">
+              <h3>Page Structure, Navigation &amp; Visual Hierarchy</h3>
+              <ul>
+                <li><strong>Single-Row Top Navigation:</strong> Sticky minimal header with brand mark, four section links (<em>Overview</em>, <em>Structure &amp; Content</em>, <em>Visual &amp; Age Gate</em>, <em>Product Catalog</em>), and quick access to the lineup.</li>
+                <li><strong>Visual Hierarchy:</strong> High-contrast serif display headings paired with concise summary text, followed by two-column specification cards and a filterable three-column product grid.</li>
+                <li><strong>Scannable Cadence:</strong> Consistent dark surface layers, clear category pills, and dedicated tasting and origin blocks that let visitors compare bottles quickly.</li>
+              </ul>
+            </article>
+
+            <article class="card">
+              <h3>Key Section Content &amp; Calls to Action</h3>
+              <ul>
+                <li><strong>Brand Presentation:</strong> Introduces Aurelia &amp; Co. as a producer and distributor of aged rums, highland and valley tequilas, traditional aguardiente, estate wines, and small-batch beers.</li>
+                <li><strong>Product Catalog:</strong> Filterable across <em>Rum</em>, <em>Tequila</em>, <em>Aguardiente</em>, <em>Wine</em>, and <em>Beer</em>, displaying style, ABV, volume, and tasting notes for each bottle.</li>
+                <li><strong>Company Story &amp; Actions:</strong> Highlights cane and agave harvests, cellar maturation, vineyard lots, and brewery fermentation with direct links to inspect product details.</li>
+              </ul>
+            </article>
+          </div>
+
+          <div id="visual-identity" class="grid-2">
+            <article class="card">
+              <h3>Visual Proposal: Palette, Typography &amp; Imagery</h3>
+              <p>
+                <strong>Typography:</strong> Serif display headings (<em>Cormorant Garamond</em>) paired with clean sans-serif body copy (<em>Inter</em>) for readable tasting notes, ABV percentages, and bottle formats.
+              </p>
+              <p style="margin-top: 0.6rem;">
+                <strong>Imagery &amp; Motion:</strong> Dark editorial framing with warm amber and botanical accents, paired with understated hover transitions and clean grid alignment.
+              </p>
+              <div class="swatches" aria-label="Color Palette Swatches">
+                <div class="swatch">
+                  <div class="swatch__box" style="background: #0d0f12;"></div>
+                  <strong>Obsidian</strong><br />#0D0F12
+                </div>
+                <div class="swatch">
+                  <div class="swatch__box" style="background: #d49b4b;"></div>
+                  <strong>Aged Amber</strong><br />#D49B4B
+                </div>
+                <div class="swatch">
+                  <div class="swatch__box" style="background: #5f8d7b;"></div>
+                  <strong>Botanical Sage</strong><br />#5F8D7B
+                </div>
+                <div class="swatch">
+                  <div class="swatch__box" style="background: #f5f2eb;"></div>
+                  <strong>Warm Ivory</strong><br />#F5F2EB
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <h3>Mandatory Age Verification Mechanism</h3>
+              <ul>
+                <li><strong>Pre-Access Gate &amp; Session Lock:</strong> Prevents scrolling and hides main page content until a valid birth date (Month / Day / Year) passes age validation.</li>
+                <li><strong>Calendar &amp; Age Validation:</strong> Verifies real calendar dates and calculates exact age against the current date, rejecting underage or invalid entries immediately.</li>
+                <li><strong>Responsible Access:</strong> Designed to enforce legal drinking age checks before browsing bottles or bottle specifications.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+      -->
+
+      <!-- PRODUCT CATALOG -->
+      <section id="catalog" class="deliverable-section">
+        <div class="container">
+          <div class="section-header">
+            <span class="badge">Product Catalog</span>
+            <h2>Rum, Tequila, Aguardiente, Wine &amp; Beer</h2>
+            <p>
+              Select a category below to filter the current selection of original house releases across spirits, varietal wines, and craft beers.
+            </p>
+          </div>
+
+          <div class="filter-bar" role="group" aria-label="Filter products by category">
+            <button type="button" class="btn btn--ghost" data-filter="all" aria-pressed="true">All Categories (10)</button>
+            <button type="button" class="btn btn--ghost" data-filter="Rum" aria-pressed="false">Rum</button>
+            <button type="button" class="btn btn--ghost" data-filter="Tequila" aria-pressed="false">Tequila</button>
+            <button type="button" class="btn btn--ghost" data-filter="Aguardiente" aria-pressed="false">Aguardiente</button>
+            <button type="button" class="btn btn--ghost" data-filter="Wine" aria-pressed="false">Wine</button>
+            <button type="button" class="btn btn--ghost" data-filter="Beer" aria-pressed="false">Beer</button>
+          </div>
+
+          <div id="catalogCardsGrid" class="grid-3"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>Aurelia &amp; Co. — Legal drinking age required for purchase and consumption.</p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const WELCOME_PAUSE_MS = 650;
+      const WELCOME_TRANSITION_MS = 2000;
+
+      const catalogProductsData = [
+        {
+          category: "Rum",
+          name: "Caña Real Añejo Reserva",
+          specMeta: "40% ABV • 750 ml • Aged 8 Years in American Oak",
+          summary: "Column- and pot-distilled cane spirit matured in charred oak barrels.",
+          tastingNotes:
+            "Caramelized panela, toasted coconut, vanilla bean, and warm clove with a smooth, lingering oak finish.",
+          availability: "Available in 750 ml glass bottle • Standard & Trade Allocation"
+        },
+        {
+          category: "Rum",
+          name: "Mariposa Blanca Cane Rum",
+          specMeta: "38% ABV • 750 ml • Unaged Silver Rum",
+          summary: "Crisp silver rum rested briefly in stainless steel to preserve fresh cane character.",
+          tastingNotes:
+            "Sweet sugar cane juice, white peach, subtle lime blossom, and a clean mineral edge.",
+          availability: "Available in 750 ml & 1 L bottles • Bar & Retail Stock"
+        },
+        {
+          category: "Tequila",
+          name: "Alto Brisa Reposado",
+          specMeta: "40% ABV • 750 ml • 100% Blue Weber Agave • 6 Months Rested",
+          summary: "Highland agave distilled in copper stills and rested six months in white oak.",
+          tastingNotes:
+            "Cooked agave heart, Meyer lemon zest, cinnamon bark, and soft butterscotch.",
+          availability: "Available in 750 ml bottle • Single-Lot Bottling"
+        },
+        {
+          category: "Tequila",
+          name: "Pedregal Blanco Clásico",
+          specMeta: "40% ABV • 750 ml • 100% Blue Weber Agave • Unaged",
+          summary: "Uncaged highland blanco bottled right after distillation and gentle filtration.",
+          tastingNotes:
+            "Bright roasted agave, green peppercorn, grapefruit peel, and clean herbal salinity.",
+          availability: "Available in 750 ml bottle • Retail & Hospitality"
+        },
+        {
+          category: "Aguardiente",
+          name: "Senda Andina Anís Seco",
+          specMeta: "29% ABV • 750 ml • Traditional Anise Spirit",
+          summary: "Distilled cane alcohol infused with whole star anise and mountain herbs.",
+          tastingNotes:
+            "Crisp sweet anise, fennel seed, light botanical warmth, and a dry, refreshing finish.",
+          availability: "Available in 750 ml bottle • Regional & National Distribution"
+        },
+        {
+          category: "Aguardiente",
+          name: "Sierra Clara Aguardiente Tradicional",
+          specMeta: "29% ABV • 1,000 ml • Classic Botanical Infusion",
+          summary: "Balanced traditional aguardiente crafted for neat pours or chilled service.",
+          tastingNotes:
+            "Clean cane sweetness, crushed aniseed, hint of lemon verbena, and brisk finish.",
+          availability: "Available in 1,000 ml bottle • Retail & Restaurant Case"
+        },
+        {
+          category: "Wine",
+          name: "Finca Mirador Cabernet Sauvignon (Red Wine)",
+          specMeta: "13.8% ABV • 750 ml • Dry Red Wine • Vintage 2023",
+          summary: "Estate-grown red wine fermented in steel and aged in French oak.",
+          tastingNotes:
+            "Blackberry, cassis, cedar spice, and firm, structured tannins with a dry finish.",
+          availability: "Available in 750 ml bottle (6-bottle case)"
+        },
+        {
+          category: "Wine",
+          name: "Valle del Sol Sauvignon Blanc (White Wine)",
+          specMeta: "12.5% ABV • 750 ml • Dry White Wine • Vintage 2024",
+          summary: "Cool-climate white wine fermented at low temperatures for aromatic clarity.",
+          tastingNotes:
+            "White grapefruit, green apple, lemongrass, and bright, crisp acidity.",
+          availability: "Available in 750 ml bottle (6-bottle case)"
+        },
+        {
+          category: "Wine",
+          name: "Brisa Rosé Brut (Sparkling Rosé Wine)",
+          specMeta: "12.0% ABV • 750 ml • Sparkling Rosé • Non-Vintage",
+          summary: "Fine-bubble sparkling rosé crafted from red and white estate varietals.",
+          tastingNotes:
+            "Wild strawberry, pink pomelo, delicate brioche note, and lively effervescence.",
+          availability: "Available in 750 ml bottle (6-bottle case)"
+        },
+        {
+          category: "Beer",
+          name: "Río Claro Craft Lager & Hazy IPA Selection",
+          specMeta: "4.8%–6.4% ABV • 355 ml Can • Lager, West Coast IPA & Dry Stout",
+          summary: "Small-batch craft beers brewed with pale malts, roasted barley, and aromatic hops.",
+          tastingNotes:
+            "Crisp grain and noble hop in the Lager; pine and citrus peel in the IPA; dark cocoa and espresso in the Stout.",
+          availability: "Available in 4-pack & 24-can mixed or single-style cases"
+        }
+      ];
+
+      const dom = {
+        ageGateModal: document.getElementById("ageGateModal"),
+        ageGateError: document.getElementById("ageGateError"),
+        confirmLegalAgeBtn: document.getElementById("confirmLegalAgeBtn"),
+        denyLegalAgeBtn: document.getElementById("denyLegalAgeBtn"),
+        welcomeStage: document.getElementById("welcomeTransitionStage"),
+        appContent: document.getElementById("appContent"),
+        catalogGrid: document.getElementById("catalogCardsGrid"),
+        filterButtons: Array.from(document.querySelectorAll("[data-filter]"))
+      };
+
+      function showAgeError(message) {
+        dom.ageGateError.textContent = message;
+        dom.ageGateError.hidden = false;
+      }
+
+      function revealCatalog() {
+        dom.welcomeStage.hidden = true;
+        dom.welcomeStage.classList.remove("welcome-stage--sweeping-up");
+        dom.appContent.removeAttribute("aria-hidden");
+        document.body.classList.remove("age-locked");
+      }
+
+      function playWelcomeUpwardTransition() {
+        dom.ageGateError.hidden = true;
+        dom.ageGateModal.hidden = true;
+        dom.welcomeStage.hidden = false;
+
+        window.setTimeout(() => {
+          dom.welcomeStage.classList.add("welcome-stage--sweeping-up");
+
+          window.setTimeout(() => {
+            revealCatalog();
+          }, WELCOME_TRANSITION_MS);
+        }, WELCOME_PAUSE_MS);
+      }
+
+      function handleConfirmLegalAge() {
+        playWelcomeUpwardTransition();
+      }
+
+      function handleDenyLegalAge() {
+        showAgeError("Access is restricted to visitors who meet the legal drinking age (18+ or 21+).");
+      }
+
+      function createCatalogCardElement(product) {
+        const article = document.createElement("article");
+        article.className = "campaign-card";
+        article.dataset.category = product.category;
+
+        article.innerHTML = `
+          <div class="campaign-card__top">
+            <span class="platform-pill">${product.category}</span>
+            <span class="format-meta">${product.specMeta}</span>
+          </div>
+          <h3>${product.name}</h3>
+          <p><strong>Profile:</strong> ${product.summary}</p>
+          <div class="script-box">
+            <strong>Tasting Notes:</strong><br />
+            ${product.tastingNotes}
+          </div>
+          <div class="cta-highlight">
+            <strong>Format &amp; Stock:</strong> ${product.availability}
+          </div>
+        `;
+
+        return article;
+      }
+
+      function renderCatalogCards(selectedCategory = "all") {
+        if (!dom.catalogGrid) {
+          return;
+        }
+
+        const filtered =
+          selectedCategory === "all"
+            ? catalogProductsData
+            : catalogProductsData.filter((product) => product.category === selectedCategory);
+
+        dom.catalogGrid.innerHTML = "";
+        filtered.forEach((product) => {
+          dom.catalogGrid.appendChild(createCatalogCardElement(product));
+        });
+      }
+
+      function handleCategoryFilterClick(event) {
+        const button = event.currentTarget;
+        const selectedCategory = button.dataset.filter;
+        if (!selectedCategory) {
+          return;
+        }
+
+        dom.filterButtons.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn === button));
+        });
+
+        renderCatalogCards(selectedCategory);
+      }
+
+      function init() {
+        renderCatalogCards("all");
+        dom.confirmLegalAgeBtn.addEventListener("click", handleConfirmLegalAge);
+        dom.denyLegalAgeBtn.addEventListener("click", handleDenyLegalAge);
+        dom.filterButtons.forEach((btn) => {
+          btn.addEventListener("click", handleCategoryFilterClick);
+        });
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
